@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClassCast - Student View</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #1d2733; color: #1d2733; height: 100vh; }
+button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #b9c2cc; background: #fff; cursor: pointer; }
+.primary { background: #1f4e79; color: #fff; border-color: #1f4e79; }
+#join { max-width: 380px; margin: 12vh auto; background: #fff; border-radius: 12px; padding: 26px; }
+#join h1 { margin: 0 0 4px; color: #1f4e79; }
+#join p { color: #59636e; margin: 0 0 18px; }
+#join label { display: block; margin: 12px 0 4px; font-weight: 600; }
+#join input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #b9c2cc; border-radius: 6px; }
+#code { text-transform: uppercase; letter-spacing: .15em; font-family: ui-monospace, Menlo, monospace; }
+#joinErr { color: #a32020; min-height: 1.4em; margin-top: 10px; }
+#app { display: none; height: 100vh; grid-template-columns: 1fr 320px; }
+#stage { position: relative; background: #000; display: flex; align-items: center; justify-content: center; }
+#video { width: 100%; height: 100%; object-fit: contain; }
+#waiting { position: absolute; color: #cfd6dd; font-size: 20px; text-align: center; padding: 20px; }
+#fs { position: absolute; top: 10px; right: 10px; opacity: .8; }
+#side { background: #fff; display: flex; flex-direction: column; min-height: 0; }
+#side header { background: #1f4e79; color: #fff; padding: 12px; }
+#side header .sm { font-size: 12px; opacity: .8; }
+#msgs { flex: 1; overflow: auto; padding: 10px; background: #fbfbfa; }
+.msg { margin: 5px 0; padding: 7px 10px; border-radius: 8px; max-width: 90%; word-wrap: break-word; }
+.me { background: #e8eef5; margin-left: auto; }
+.t { background: #fdf0dc; }
+.sys { color: #7a828b; font-size: 12px; font-style: italic; }
+.meta { font-size: 11px; color: #6b7480; }
+form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid #e3e6ea; }
+#text { flex: 1; padding: 9px; border: 1px solid #b9c2cc; border-radius: 6px; font: inherit; }
+.note { font-size: 11px; color: #6b7480; padding: 0 10px 10px; }
+@media (max-width: 760px) { #app { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="join">
+  <h1>ClassCast</h1>
+  <p>Watch your teacher's screen and message your teacher.</p>
+  <form id="joinForm" style="display:block;padding:0;border:0">
+    <label for="code">Class code</label>
+    <input id="code" maxlength="6" autocomplete="off" required>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="40" autocomplete="off" required>
+    <div id="joinErr"></div>
+    <button class="primary" style="width:100%;margin-top:8px">Join</button>
+  </form>
+</div>
+
+<div id="app">
+  <div id="stage">
+    <video id="video" autoplay muted playsinline></video>
+    <div id="waiting">Connected. Waiting for your teacher to share…</div>
+    <button id="fs">Full screen</button>
+  </div>
+  <div id="side">
+    <header><div>Chat with your teacher</div><div class="sm">Only your teacher can see your messages. Messages are saved.</div></header>
+    <div id="msgs"></div>
+    <form id="chatForm">
+      <input id="text" maxlength="500" placeholder="Message your teacher…" autocomplete="off">
+      <button class="primary">Send</button>
+    </form>
+    <div class="note" id="note"></div>
+  </div>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>
