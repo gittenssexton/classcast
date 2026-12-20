@@ -1,12 +1,13 @@
-// ClassCast student viewer (v2). Watches the teacher's cast tab, shows the
-// teacher's sign when the screen is off, highlights links the teacher has
-// allowed, and chats privately with the teacher. Nothing is stored here.
+// ClassCast student viewer (v3). Watches the teacher's cast tab, shows the
+// teacher's sign, highlights links the teacher allowed, shows the class clock
+// and timers, and chats privately with the teacher in a floating window.
 
 const PREFIX = "classcast-";
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
 const $ = (id) => document.getElementById(id);
 let peer = null, conn = null, myName = "", lastSend = 0, ended = false;
-let live = false, curtain = false, links = [];
+let live = false, curtain = false, links = [], seenLinks = new Set();
+let timer = null; // {mode:"countdown"|"stopwatch", running, baseMs, at(local ms), label}
 
 const hash = location.hash.replace("#", "").toUpperCase();
 if (hash) $("code").value = hash;
@@ -29,8 +30,8 @@ function connect(code) {
   peer = new Peer(undefined, { config: ICE, debug: 1 });
   peer.on("open", () => {
     conn = peer.connect(PREFIX + code, { reliable: true });
-    const timer = setTimeout(() => { if (!conn.open) showErr("Couldn't reach your teacher. Check the code and that you're on the school network."); }, 12000);
-    conn.on("open", () => { clearTimeout(timer); conn.send({ type: "hello", name: myName }); });
+    const t = setTimeout(() => { if (!conn.open) showErr("Couldn't reach your teacher. Check the code and that you're on the school network."); }, 12000);
+    conn.on("open", () => { clearTimeout(t); conn.send({ type: "hello", name: myName }); });
     conn.on("data", onData);
     conn.on("close", () => endSession("Your teacher ended the session or the connection dropped."));
   });
@@ -49,9 +50,9 @@ function onData(msg) {
   if (!msg || typeof msg !== "object") return;
   switch (msg.type) {
     case "welcome":
-      $("join").style.display = "none"; $("app").style.display = "grid";
+      $("join").style.display = "none"; $("app").style.display = "block";
       $("note").textContent = `Joined as ${myName}`;
-      sys("Connected to your teacher."); $("text").focus(); break;
+      sys("Connected to your teacher."); placeDock(); break;
     case "locked": showErr("This class is locked. Ask your teacher to let you in."); break;
     case "full": showErr("This class is full. Ask your teacher if you should be in it."); break;
     case "offnet": showErr("You need to be on the school network to join this class."); break;
@@ -60,25 +61,33 @@ function onData(msg) {
       live = !!msg.live; curtain = !!msg.curtain;
       if (msg.sign) { $("signEmoji").textContent = msg.sign.emoji || "🚧"; $("signText").textContent = msg.sign.text || ""; }
       render(); break;
-    case "links": links = Array.isArray(msg.links) ? msg.links : []; renderLinks(); break;
+    case "links": {
+      links = Array.isArray(msg.links) ? msg.links : [];
+      const fresh = links.filter((l) => !seenLinks.has(l.id));
+      fresh.forEach((l) => seenLinks.add(l.id));
+      if (fresh.length) { bump("dotLinks", "linksPane", fresh.length); if (!isOpen("linksPane")) sys(`Your teacher shared ${fresh.length === 1 ? "a link" : fresh.length + " links"}. See 🔗 Links.`); }
+      renderLinks(); break;
+    }
+    case "timer":
+      timer = msg.mode ? { mode: msg.mode, running: !!msg.running, baseMs: Number(msg.ms) || 0, at: Date.now(), label: String(msg.label || "").slice(0, 30) } : null;
+      tick(); break;
+    case "windows": winState = msg.wins && typeof msg.wins === "object" ? msg.wins : {}; applyWindows(); break;
     case "snapshot": showSnapshot(msg); break;
     case "snapshotEnd": hideSnapshot(); break;
-    case "chat": add(msg.all ? "Teacher (to everyone)" : "Teacher (to you)", msg.text, "t"); break;
+    case "chat": add(msg.all ? "Teacher (to everyone)" : "Teacher (to you)", msg.text, "t"); bump("dotChat", "chatPane", 1); break;
   }
 }
 
 function render() {
   const hasVideo = !!$("video").srcObject;
   $("sign").classList.toggle("on", curtain && !ended);
-  $("sign").style.zIndex = 4;
   $("video").style.visibility = curtain ? "hidden" : "visible";
   $("waiting").style.display = (!live || !hasVideo) && !curtain ? "" : "none";
-  if (!live) $("waiting").textContent = ended ? $("waiting").textContent : "Waiting for your teacher to share…";
-  else if (!hasVideo) $("waiting").textContent = "Connecting to your teacher's screen…";
+  if (!ended) $("waiting").textContent = !live ? "Waiting for your teacher to share…" : "Connecting to your teacher's screen…";
   renderLinks();
 }
 
-// Place clickable highlights exactly over the links in the video picture.
+// ---------- clickable highlights over the video ----------
 function videoBox() {
   const v = $("video"), st = $("stage");
   const W = st.clientWidth, H = st.clientHeight, vw = v.videoWidth, vh = v.videoHeight;
@@ -87,35 +96,150 @@ function videoBox() {
   return { x: (W - w) / 2, y: (H - h) / 2, w, h };
 }
 function safe(href) { try { const u = new URL(href); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } }
+function hotLink(href, label, r) {
+  const a = document.createElement("a");
+  a.className = "hot"; a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = label || "";
+  Object.assign(a.style, { left: r.x * 100 + "%", top: r.y * 100 + "%", width: r.w * 100 + "%", height: r.h * 100 + "%" });
+  return a;
+}
 function renderLinks() {
   const layer = $("linkLayer"); layer.innerHTML = "";
   const box = videoBox();
   if (box && !curtain) {
     Object.assign(layer.style, { left: box.x + "px", top: box.y + "px", width: box.w + "px", height: box.h + "px" });
-    for (const l of links) {
-      if (!l.rect) continue;
-      const href = safe(l.href); if (!href) continue;
-      const a = document.createElement("a");
-      a.className = "hot"; a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = l.label || "";
-      Object.assign(a.style, { left: (l.rect.x * 100) + "%", top: (l.rect.y * 100) + "%", width: (l.rect.w * 100) + "%", height: (l.rect.h * 100) + "%" });
-      layer.append(a);
-    }
+    for (const l of links) { const href = safe(l.href); if (href && l.rect) layer.append(hotLink(href, l.label, l.rect)); }
   }
-  const cards = $("cards"); cards.innerHTML = "";
-  if (links.length) {
-    const h = document.createElement("div"); h.className = "h"; h.textContent = "Links from your teacher:"; cards.append(h);
-    for (const l of links) {
-      const href = safe(l.href); if (!href) continue;
-      const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = l.label || "Open link";
+  const good = links.filter((l) => safe(l.href));
+  for (const cards of [$("cards"), $("cards2")]) {
+    cards.innerHTML = "";
+    if (!good.length) { cards.innerHTML = '<div class="empty">No links yet. Links your teacher shares will show up here.</div>'; continue; }
+    for (const l of good) {
+      const a = document.createElement("a"); a.href = safe(l.href); a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = l.label || "Open link";
       cards.append(a);
     }
   }
 }
-addEventListener("resize", renderLinks);
+addEventListener("resize", () => { renderLinks(); keepDockOnScreen(); });
 $("video").addEventListener("resize", renderLinks);
 $("video").addEventListener("loadedmetadata", renderLinks);
 
-// "Let students scroll": a full-page picture each student scrolls on their own.
+// ---------- floating window ----------
+const dock = $("dock");
+function isOpen(pane) { return !dock.classList.contains("min") && $(pane).classList.contains("sel"); }
+function bump(dotId, pane, n) {
+  if (isOpen(pane)) return;
+  const d = $(dotId); d.textContent = (parseInt(d.textContent, 10) || 0) + n;
+  updateBubble();
+}
+function updateBubble() {
+  const n = (parseInt($("dotChat").textContent, 10) || 0) + (parseInt($("dotLinks").textContent, 10) || 0);
+  $("dotBubble").textContent = n || "";
+}
+function selectPane(id) {
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("sel", b.dataset.p === id));
+  document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("sel", p.id === id));
+  if (id === "chatPane") { $("dotChat").textContent = ""; $("text").focus(); $("msgs").scrollTop = $("msgs").scrollHeight; }
+  if (id === "linksPane") $("dotLinks").textContent = "";
+  updateBubble();
+}
+$("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) selectPane(b.dataset.p); };
+$("minBtn").onclick = () => { dock.classList.add("min"); $("bubble").classList.add("on"); };
+$("bubble").onclick = () => { dock.classList.remove("min"); $("bubble").classList.remove("on"); keepDockOnScreen(); selectPane(document.querySelector("#tabs .sel").dataset.p); };
+function placeDock() {
+  try {
+    const p = JSON.parse(localStorage.getItem("classcast_dock") || "null");
+    if (p && p.w >= 260 && p.h >= 200) { Object.assign(dock.style, { left: p.x + "px", top: p.y + "px", right: "auto", bottom: "auto", width: p.w + "px", height: p.h + "px" }); }
+  } catch {}
+  keepDockOnScreen();
+}
+function saveDock() {
+  const r = dock.getBoundingClientRect();
+  if ($("app").style.display !== "block" || r.width < 260 || r.height < 200) return;
+  try { localStorage.setItem("classcast_dock", JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch {}
+}
+function keepDockOnScreen() {
+  const r = dock.getBoundingClientRect();
+  if (!r.width) return;
+  const x = Math.min(Math.max(0, r.left), innerWidth - Math.min(r.width, innerWidth));
+  const y = Math.min(Math.max(0, r.top), innerHeight - 40);
+  if (x !== r.left || y !== r.top) Object.assign(dock.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
+}
+$("dockHead").addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button") || dock.classList.contains("locked")) return;
+  const r = dock.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  $("dockHead").setPointerCapture(e.pointerId);
+  const mv = (ev) => {
+    const x = Math.min(Math.max(0, ev.clientX - dx), innerWidth - 80), y = Math.min(Math.max(0, ev.clientY - dy), innerHeight - 40);
+    Object.assign(dock.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
+  };
+  const up = () => { $("dockHead").removeEventListener("pointermove", mv); $("dockHead").removeEventListener("pointerup", up); saveDock(); };
+  $("dockHead").addEventListener("pointermove", mv); $("dockHead").addEventListener("pointerup", up);
+});
+new ResizeObserver(() => { if (!dock.classList.contains("min")) saveDock(); }).observe(dock);
+
+// ---------- windows the teacher pushes onto screens ----------
+// The teacher can show a window on every screen at a set spot and lock it.
+const WINS = { chat: dock, links: $("wLinks"), time: $("wTime") };
+function placeAt(el, x, y) {
+  const r = el.getBoundingClientRect();
+  const L = Math.round(x * Math.max(0, innerWidth - r.width)), T = Math.round(y * Math.max(0, innerHeight - r.height));
+  Object.assign(el.style, { left: L + "px", top: T + "px", right: "auto", bottom: "auto" });
+}
+let winState = {};
+function applyWindows() {
+  for (const [k, el] of Object.entries(WINS)) {
+    const w = winState[k] || {};
+    if (k === "chat") {
+      if (w.forced) { dock.classList.remove("min"); $("bubble").classList.remove("on"); placeAt(dock, w.x, w.y); }
+      dock.classList.toggle("locked", !!(w.forced && w.locked));
+    } else {
+      el.classList.toggle("on", !!w.forced);
+      el.classList.toggle("locked", !!(w.forced && w.locked));
+      if (w.forced) placeAt(el, w.x, w.y);
+    }
+  }
+}
+addEventListener("resize", applyWindows);
+for (const k of ["links", "time"]) {
+  const el = WINS[k], head = el.querySelector(".fwHead");
+  el.querySelector(".x").onclick = () => el.classList.remove("on");
+  head.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button") || el.classList.contains("locked")) return;
+    const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    head.setPointerCapture(e.pointerId);
+    const mv = (ev) => Object.assign(el.style, { left: Math.min(Math.max(0, ev.clientX - dx), innerWidth - 80) + "px", top: Math.min(Math.max(0, ev.clientY - dy), innerHeight - 40) + "px" });
+    const up = () => { head.removeEventListener("pointermove", mv); head.removeEventListener("pointerup", up); };
+    head.addEventListener("pointermove", mv); head.addEventListener("pointerup", up);
+  });
+}
+
+// ---------- clock and class timer ----------
+const fmt = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0");
+};
+function tick() {
+  const now = new Date();
+  const hm = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("headClock").textContent = hm;
+  $("bigClock").textContent = hm;
+  $("bigDate").textContent = $("date2").textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  $("clock2").textContent = hm;
+  const pill = $("timerPill");
+  if (!timer || ended) { pill.className = ""; $("bigTimer").textContent = $("ttime2").textContent = ""; $("bigTimerLbl").textContent = $("tlbl2").textContent = ""; return; }
+  const passed = timer.running ? Date.now() - timer.at : 0;
+  const ms = timer.mode === "countdown" ? timer.baseMs - passed : timer.baseMs + passed;
+  const done = timer.mode === "countdown" && ms <= 0;
+  const lbl = timer.label || (timer.mode === "countdown" ? "TIMER" : "STOPWATCH");
+  $("pillLbl").textContent = (timer.running || done ? "" : "⏸ ") + lbl.toUpperCase();
+  $("pillTime").textContent = done ? "Time's up!" : fmt(ms);
+  pill.className = "on" + (done ? " done" : timer.mode === "countdown" && ms <= 60000 ? " low" : "");
+  $("bigTimerLbl").textContent = $("tlbl2").textContent = lbl;
+  $("bigTimer").textContent = $("ttime2").textContent = done ? "Time's up!" : fmt(ms);
+}
+setInterval(tick, 250); tick();
+
+// ---------- "let students scroll" ----------
 let snapUrl = null;
 function showSnapshot(msg) {
   const data = msg.img instanceof ArrayBuffer ? msg.img : (msg.img && msg.img.buffer) || msg.img;
@@ -124,13 +248,7 @@ function showSnapshot(msg) {
   snapUrl = URL.createObjectURL(new Blob([data], { type: "image/jpeg" }));
   $("snapImg").src = snapUrl;
   const layer = $("snapLinks"); layer.innerHTML = "";
-  for (const l of msg.links || []) {
-    const href = safe(l.href); if (!href) continue;
-    const a = document.createElement("a");
-    a.className = "hot"; a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = l.label || "";
-    Object.assign(a.style, { left: l.x * 100 + "%", top: l.y * 100 + "%", width: l.w * 100 + "%", height: l.h * 100 + "%" });
-    layer.append(a);
-  }
+  for (const l of msg.links || []) { const href = safe(l.href); if (href) layer.append(hotLink(href, l.label, l)); }
   $("scroller").scrollTop = 0;
   $("scroller").classList.add("on");
   sys("Your teacher let you scroll the page on your own.");
@@ -145,12 +263,13 @@ function endSession(text) {
   hideSnapshot();
   if (ended) return; ended = true;
   sys(text);
-  $("video").srcObject = null; links = []; curtain = false;
+  $("video").srcObject = null; links = []; curtain = false; timer = null; winState = {}; applyWindows();
   $("waiting").textContent = text; $("waiting").style.display = "";
   $("text").disabled = true;
-  render();
+  render(); tick();
 }
 
+// ---------- chat ----------
 $("chatForm").onsubmit = (e) => {
   e.preventDefault();
   const text = $("text").value.trim().slice(0, 500);
@@ -162,7 +281,7 @@ $("chatForm").onsubmit = (e) => {
   $("text").value = "";
   $("note").textContent = `Joined as ${myName}`;
 };
-$("fs").onclick = () => { document.fullscreenElement ? document.exitFullscreen() : $("stage").requestFullscreen(); };
+$("fs").onclick = () => { document.fullscreenElement ? document.exitFullscreen() : $("app").requestFullscreen(); };
 
 function add(who, text, cls) {
   const d = document.createElement("div"); d.className = "msg " + cls;
@@ -171,4 +290,4 @@ function add(who, text, cls) {
   const b = document.createElement("div"); b.textContent = text;
   d.append(m, b); $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight;
 }
-function sys(text) { const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; $("msgs").append(d); }
+function sys(text) { const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight; }
