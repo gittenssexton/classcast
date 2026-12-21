@@ -49,7 +49,7 @@ button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid
 #timerPill small { font: 600 12px system-ui, sans-serif; opacity: .75; margin-right: 8px; vertical-align: middle; }
 
 #dock { position: absolute; z-index: 8; width: 340px; height: 460px; min-width: 260px; min-height: 200px; right: 16px; bottom: 16px;
-  background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); display: flex; flex-direction: column; overflow: hidden; resize: both; }
+  background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); display: flex; flex-direction: column; overflow: hidden; }
 #dock.min { display: none; }
 #dockHead { flex-shrink: 0; background: #1f4e79; color: #fff; padding: 8px 10px 6px; display: flex; align-items: center; gap: 8px; cursor: move; user-select: none; touch-action: none; }
 #dockHead .title { flex: 1; font-weight: 600; font-size: 14px; }
@@ -92,6 +92,20 @@ form.chat { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #e3e6ea
 #bigTimer { font: 700 34px/1 ui-monospace, Menlo, monospace; color: #1f4e79; }
 .fw { position: absolute; z-index: 9; display: none; flex-direction: column; width: 300px; max-height: 70vh; background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); overflow: hidden; }
 .fw.on { display: flex; }
+/* resize handles (drag any edge or corner) */
+.rz { position: absolute; z-index: 3; touch-action: none; }
+.rz.n, .rz.s { left: 10px; right: 10px; height: 8px; cursor: ns-resize; }
+.rz.e, .rz.w { top: 10px; bottom: 10px; width: 8px; cursor: ew-resize; }
+.rz.n { top: 0; } .rz.s { bottom: 0; } .rz.e { right: 0; } .rz.w { left: 0; }
+.rz.ne, .rz.nw, .rz.se, .rz.sw { width: 18px; height: 18px; }
+.rz.ne { top: 0; right: 0; cursor: nesw-resize; } .rz.sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.rz.nw { top: 0; left: 0; cursor: nwse-resize; } .rz.se { bottom: 0; right: 0; cursor: nwse-resize; }
+.rz.se::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 10px; height: 10px;
+  border-right: 3px solid #9aa6b2; border-bottom: 3px solid #9aa6b2; border-radius: 0 0 3px 0; }
+.locked .rz { display: none; }
+.fw.sized { max-height: none; }
+.fw .fwBody { flex: 1; min-height: 0; }
+
 .fwHead { flex-shrink: 0; background: #1f4e79; color: #fff; padding: 8px 10px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; cursor: move; user-select: none; touch-action: none; }
 .fwHead span { flex: 1; }
 .fwHead .x { padding: 0 9px; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); }

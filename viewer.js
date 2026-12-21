@@ -30,9 +30,10 @@ function connect(code) {
   peer = new Peer(undefined, { config: ICE, debug: 1 });
   peer.on("open", () => {
     conn = peer.connect(PREFIX + code, { reliable: true });
-    const t = setTimeout(() => { if (!conn.open) showErr("Couldn't reach your teacher. Check the code and that you're on the school network."); }, 12000);
+    const t = setTimeout(() => { if (!conn.open) showErr("Found your class, but couldn't connect to your teacher's computer. Make sure you're on the school network, then press Join again."); }, 12000);
     conn.on("open", () => { clearTimeout(t); conn.send({ type: "hello", name: myName }); });
     conn.on("data", onData);
+    conn.on("error", (err) => { clearTimeout(t); console.warn("ClassCast connection error", err); showErr("Couldn't connect to your teacher's computer. Press Join to try again."); });
     conn.on("close", () => endSession("Your teacher ended the session or the connection dropped."));
   });
   peer.on("call", (call) => {
@@ -291,3 +292,32 @@ function add(who, text, cls) {
   d.append(m, b); $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight;
 }
 function sys(text) { const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight; }
+
+// ---------- resizable windows (drag any edge or corner) ----------
+const SIZE_MIN = { dock: [260, 200], fw: [220, 120] };
+function makeResizable(el, [minW, minH], onDone) {
+  for (const d of ["n", "s", "e", "w", "ne", "nw", "se", "sw"]) {
+    const h = document.createElement("div"); h.className = "rz " + d; el.append(h);
+    h.addEventListener("pointerdown", (e) => {
+      if (el.classList.contains("locked")) return;
+      e.preventDefault(); e.stopPropagation();
+      const r = el.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+      h.setPointerCapture(e.pointerId);
+      const mv = (ev) => {
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        let L = r.left, T = r.top, W = r.width, H = r.height;
+        if (d.includes("e")) W = Math.min(Math.max(minW, r.width + dx), innerWidth - r.left);
+        if (d.includes("s")) H = Math.min(Math.max(minH, r.height + dy), innerHeight - r.top);
+        if (d.includes("w")) { W = Math.min(Math.max(minW, r.width - dx), r.right); L = r.right - W; }
+        if (d.includes("n")) { H = Math.min(Math.max(minH, r.height - dy), r.bottom); T = r.bottom - H; }
+        Object.assign(el.style, { left: L + "px", top: T + "px", width: W + "px", height: H + "px", right: "auto", bottom: "auto" });
+        el.classList.add("sized");
+      };
+      const up = () => { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); if (onDone) onDone(); };
+      h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up);
+    });
+  }
+}
+makeResizable(dock, SIZE_MIN.dock, () => { saveDock(); const m = $("msgs"); m.scrollTop = m.scrollHeight; });
+makeResizable($("wLinks"), SIZE_MIN.fw);
+makeResizable($("wTime"), SIZE_MIN.fw);
