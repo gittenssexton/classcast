@@ -11,9 +11,9 @@ const MAX_LEN = 500;
 const VIEWER = new URL("../", location.href).href;
 
 const $ = (id) => document.getElementById(id);
-let peer = null, roomCode = "", locked = false, ended = false, roomLanOnly = false;
+let peer = null, roomCode = "", locked = false, ended = false;
 let stream = null, pending = false, screenOff = false;
-let settings = { lanOnly: false, maxStudents: 20, sign: { emoji: "🚧", text: "Be right back!" } };
+let settings = { maxStudents: 20, sign: { emoji: "🚧", text: "Be right back!" } };
 const students = new Map();   // peerId -> {id, name, conn, call, unread}
 const links = new Map();      // id -> {id, href, label}
 let selected = null, log = [];
@@ -28,7 +28,6 @@ const store = {
 function loadState() {
   log = store.get("classcast_log", []);
   settings = Object.assign(settings, store.get("classcast_settings", {}));
-  $("lanOnly").checked = settings.lanOnly;
   $("maxStudents").value = settings.maxStudents;
   $("signEmoji").value = settings.sign.emoji;
   $("signText").value = settings.sign.text;
@@ -54,12 +53,11 @@ function openRoom() {
   if (peer) { try { peer.destroy(); } catch {} }
   for (const s of [...students.values()]) closeStudent(s, false);
   roomCode = makeCode();
-  roomLanOnly = settings.lanOnly;
   $("roomCode").textContent = roomCode;
   $("joinLink").value = `${VIEWER}#${roomCode}`;
   setStatus("off", "Connecting…");
-  peer = new Peer(PREFIX + roomCode, { config: { iceServers: roomLanOnly ? [] : STUN }, debug: 1 });
-  peer.on("open", () => { refreshStatus(); addSystem(`Room ${roomCode} opened${roomLanOnly ? " (same network only)" : ""}.`); });
+  peer = new Peer(PREFIX + roomCode, { config: { iceServers: STUN }, debug: 1 });
+  peer.on("open", () => { refreshStatus(); addSystem(`Room ${roomCode} opened.`); });
   peer.on("connection", onConnection);
   peer.on("disconnected", () => { if (ended) return; setStatus("off", "Reconnecting…"); setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 1500); });
   peer.on("error", (err) => {
@@ -76,27 +74,6 @@ function refreshStatus() {
   if (pending) return setStatus("wait", "Waiting for your approval");
   if (screenOff) return setStatus("wait", "Sign showing");
   setStatus("live", "LIVE");
-}
-
-// ---------- same-network check ----------
-const PRIVATE = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|fc|fd|fe80:|::1$)/i;
-async function isLocalConnection(pc) {
-  for (let i = 0; i < 20; i++) {
-    const stats = await pc.getStats();
-    let pair = null; const byId = {};
-    stats.forEach((r) => { byId[r.id] = r; });
-    stats.forEach((r) => { if (r.type === "transport" && r.selectedCandidatePairId) pair = byId[r.selectedCandidatePairId]; });
-    if (!pair) stats.forEach((r) => { if (r.type === "candidate-pair" && r.nominated && r.state === "succeeded") pair = r; });
-    if (pair) {
-      const L = byId[pair.localCandidateId] || {}, R = byId[pair.remoteCandidateId] || {};
-      if (L.candidateType && L.candidateType !== "host") return false;
-      if (R.candidateType === "host") return true;
-      if (R.candidateType === "prflx") { const a = R.address || R.ip || ""; return !a || a.endsWith(".local") || PRIVATE.test(a); }
-      return false;
-    }
-    await new Promise((r) => setTimeout(r, 300));
-  }
-  return false;
 }
 
 // ---------- students ----------
@@ -118,11 +95,6 @@ async function handleData(conn, msg) {
     const name = String(msg.name || "").trim().slice(0, 40) || "Student";
     if (locked || ended) return refuse(conn, name, "locked");
     if (students.size >= settings.maxStudents) return refuse(conn, name, "full", `${name} could not join: class is full (${settings.maxStudents})`);
-    if (roomLanOnly) {
-      conn._ccChecking = true;
-      const ok = conn.peerConnection ? await isLocalConnection(conn.peerConnection) : false;
-      if (!ok) return refuse(conn, name, "offnet", `${name} was blocked: not on the class network`);
-    }
     if (students.size >= settings.maxStudents) return refuse(conn, name, "full");
     s = { id: conn.peer, name, conn, call: null, unread: 0 };
     students.set(conn.peer, s);
@@ -508,7 +480,6 @@ $("dropForm").onsubmit = (e) => {
 };
 $("saveSign").onclick = () => { settings.sign = { emoji: $("signEmoji").value, text: $("signText").value.trim().slice(0, 80) || "Be right back!" }; saveSettings(); broadcast(stateMsg()); addSystem("Sign updated."); };
 $("maxStudents").onchange = (e) => { const n = Math.max(1, Math.min(60, parseInt(e.target.value, 10) || 20)); e.target.value = n; settings.maxStudents = n; saveSettings(); renderRoster(); addSystem(`Maximum students set to ${n}.`); };
-$("lanOnly").onchange = (e) => { settings.lanOnly = e.target.checked; saveSettings(); addSystem(`Same network only ${settings.lanOnly ? "on" : "off"}. Applies to the next class code.`); };
 window.addEventListener("pagehide", () => { try { peer && peer.destroy(); } catch {} });
 window.addEventListener("beforeunload", (e) => { if (students.size || stream) { e.preventDefault(); e.returnValue = ""; } });
 
