@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClassCast - Student View</title>
+<link rel="icon" href="data:,">
 <style>
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #1d2733; color: #1d2733; height: 100vh; overflow: hidden; }
@@ -21,6 +22,7 @@ button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid
 #stage { position: absolute; inset: 0; background: #000; overflow: hidden; }
 #video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 #linkLayer { position: absolute; pointer-events: none; }
+#inkLayer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hot { position: absolute; pointer-events: auto; cursor: pointer; border-radius: 4px; border: 3px solid #2ecc71;
   background: rgba(46,204,113,.18); animation: pulse 1.8s ease-in-out infinite; }
 .hot:hover { background: rgba(46,204,113,.35); }
@@ -145,6 +147,7 @@ form.chat { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #e3e6ea
 <div id="app">
   <div id="stage">
     <video id="video" autoplay muted playsinline></video>
+    <canvas id="inkLayer"></canvas>
     <div id="linkLayer"></div>
     <div id="waiting">Connected. Waiting for your teacher to share…</div>
     <div id="scroller"><div id="snapBanner">You can scroll this page on your own. Your teacher will bring you back.</div><div id="snapWrap"><img id="snapImg" alt="Page from your teacher"><div id="snapLinks"></div></div></div>

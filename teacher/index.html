@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClassCast - Teacher</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="teacher.css">
+</head>
+<body>
+<header>
+  <div class="brand">ClassCast <span class="sub">Teacher</span></div>
+  <div class="room">
+    <div class="label">Class code</div>
+    <div id="roomCode" class="code">------</div>
+  </div>
+  <div class="joinlink">
+    <div class="label">Student link</div>
+    <div class="linkrow"><input id="joinLink" readonly><button id="copyLink">Copy</button></div>
+  </div>
+  <div id="status" class="status off">Connecting…</div>
+</header>
+
+<main>
+  <section class="left">
+    <div class="howto" id="howto">Click <b>Share a tab</b>, pick the tab you want students to see, and click <b>Share</b>. Students won't see it until you click <b>Show to class</b>. Keep this page open while you teach.</div>
+    <div class="controls">
+      <button id="shareBtn" class="primary">📺 Share a tab</button>
+      <button id="screenBtn" disabled>🚧 Screen off (show sign)</button>
+      <button id="stopBtn" class="danger" disabled>⏹ Stop sharing</button>
+      <label class="toggle"><input type="checkbox" id="lockRoom"> Lock room</label>
+      <button id="newCode">New class code</button>
+      <button id="endClass" class="danger">End class</button>
+    </div>
+    <div class="timers">
+      <span class="tlabel">⏱ Class timer</span>
+      <input id="tLabel" maxlength="30" placeholder="Label (e.g. Quiet work)">
+      <input id="cdMin" type="number" min="0.5" max="180" step="0.5" value="5"> min
+      <button id="cdStart" class="small">Start countdown</button>
+      <button id="swStart" class="small">Start stopwatch</button>
+      <button id="tPause" class="small" disabled>Pause</button>
+      <button id="tClear" class="small danger" disabled>Clear</button>
+      <span id="tShow" class="tshow"></span>
+    </div>
+    <div class="winbox">
+      <div class="wintitle">🪟 Windows on students' screens <span class="hint">drag a box to place it</span></div>
+      <div class="winrow">
+        <div id="winMap" class="winmap">
+          <div class="chip" data-w="chat">💬 Chat</div>
+          <div class="chip" data-w="links">🔗 Links</div>
+          <div class="chip" data-w="time">⏱ Time</div>
+        </div>
+        <table class="wintable">
+          <tr><th></th><th>Show</th><th>Lock</th></tr>
+          <tr><td>💬 Chat</td><td><input type="checkbox" data-w="chat" data-f="forced"></td><td><input type="checkbox" data-w="chat" data-f="locked"></td></tr>
+          <tr><td>🔗 Links</td><td><input type="checkbox" data-w="links" data-f="forced"></td><td><input type="checkbox" data-w="links" data-f="locked"></td></tr>
+          <tr><td>⏱ Time</td><td><input type="checkbox" data-w="time" data-f="forced"></td><td><input type="checkbox" data-w="time" data-f="locked"></td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="inkbar">
+      <button data-t="off" class="sel" title="No drawing">✋</button>
+      <button data-t="pen" title="Pen">✏️</button>
+      <button data-t="hl" title="Highlighter">🖍️</button>
+      <button data-t="circle" title="Circle">⭕</button>
+      <button id="inkClear" title="Clear drawings">🧽</button>
+      <button class="sw sel" data-c="#e53935" style="background:#e53935"></button>
+      <button class="sw" data-c="#1e88e5" style="background:#1e88e5"></button>
+      <button class="sw" data-c="#43a047" style="background:#43a047"></button>
+      <span class="hint">Draw on the picture below and students see it on their screens.</span>
+    </div>
+    <div class="previewWrap">
+      <video id="preview" autoplay muted playsinline></video>
+      <canvas id="ink" class="off"></canvas>
+      <div id="previewStripes" class="pstripes"><div class="pcard">
+        <div><b>Not shown to students yet</b></div>
+        <div class="small" id="pendingTitle">Check this is the right tab.</div>
+        <button id="approveBtn" class="go">Show to class</button>
+      </div></div>
+      <div id="previewEmpty" class="pempty">Nothing being shared</div>
+    </div>
+    <div class="roster-head">Students connected: <span id="count">0</span></div>
+    <ul id="roster"></ul>
+  </section>
+
+  <section class="right">
+    <div class="chat-head">
+      <span id="threadTitle">All messages</span>
+      <button id="showAll" class="small">Show all</button>
+    </div>
+    <div id="thread"></div>
+    <form id="replyForm">
+      <input id="replyText" maxlength="500" placeholder="Click a student to reply privately…" autocomplete="off">
+      <label class="toggle small"><input type="checkbox" id="toAll"> Send to everyone</label>
+      <button type="submit" class="primary">Send</button>
+    </form>
+    <div class="logbar">
+      <span id="logCount">0 messages logged</span>
+      <button id="exportLog" class="small">Export log (CSV)</button>
+      <button id="clearLog" class="small danger">Clear log</button>
+    </div>
+    <div class="links">
+      <div class="chat-head"><span>Links students can click</span></div>
+      <ul id="linkList"></ul>
+      <form id="dropForm">
+        <input id="dropUrl" placeholder="Drop a link: https://…" autocomplete="off">
+        <input id="dropLabel" placeholder="Label (optional)" autocomplete="off">
+        <button class="small primary">Drop link</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<details class="settings" open>
+  <summary>Sign and settings</summary>
+  <div class="setrow">
+    <label>Sign students see when your screen is off or a tab is waiting:</label>
+    <select id="signEmoji">
+      <option>🚧</option><option>🛠️</option><option>⏸️</option><option>☕</option><option>📖</option><option>✋</option><option>👀</option><option>🧠</option><option>⏳</option>
+    </select>
+    <input id="signText" maxlength="80" placeholder="Be right back!">
+    <button id="saveSign" class="small">Save sign</button>
+  </div>
+  <div class="setrow">
+    <label>Maximum students who can watch: <input type="number" id="maxStudents" min="1" max="60" value="20"></label>
+    <span class="hint">(anyone past this number is told the class is full)</span>
+  </div>
+  <div class="setrow">
+    <label class="toggle"><input type="checkbox" id="lanOnly"> Same network only: block anyone not on this Wi-Fi/network</label>
+    <span class="hint">(takes effect with the next class code)</span>
+  </div>
+  <p class="hint">Students see only the tab you pick: never your address bar, other tabs or bookmarks. To show a different tab, click <b>Share a tab</b> again. The message log is saved in this browser on this computer only.</p>
+</details>
+
+<script src="../peerjs.min.js"></script>
+<script src="teacher.js"></script>
+</body>
+</html>

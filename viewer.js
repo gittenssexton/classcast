@@ -73,6 +73,7 @@ function onData(msg) {
       timer = msg.mode ? { mode: msg.mode, running: !!msg.running, baseMs: Number(msg.ms) || 0, at: Date.now(), label: String(msg.label || "").slice(0, 30) } : null;
       tick(); break;
     case "windows": winState = msg.wins && typeof msg.wins === "object" ? msg.wins : {}; applyWindows(); break;
+    case "ink": inkStrokes = Array.isArray(msg.strokes) ? msg.strokes.slice(0, 120) : []; drawInk(); break;
     case "snapshot": showSnapshot(msg); break;
     case "snapshotEnd": hideSnapshot(); break;
     case "chat": add(msg.all ? "Teacher (to everyone)" : "Teacher (to you)", msg.text, "t"); bump("dotChat", "chatPane", 1); break;
@@ -84,6 +85,7 @@ function render() {
   $("sign").classList.toggle("on", curtain && !ended);
   $("video").style.visibility = curtain ? "hidden" : "visible";
   $("waiting").style.display = (!live || !hasVideo) && !curtain ? "" : "none";
+  drawInk();
   if (!ended) $("waiting").textContent = !live ? "Waiting for your teacher to share…" : "Connecting to your teacher's screen…";
   renderLinks();
 }
@@ -123,6 +125,38 @@ function renderLinks() {
 addEventListener("resize", () => { renderLinks(); keepDockOnScreen(); });
 $("video").addEventListener("resize", renderLinks);
 $("video").addEventListener("loadedmetadata", renderLinks);
+
+// ---------- teacher's drawings, placed over the video picture ----------
+let inkStrokes = [];
+function drawInk() {
+  const c = $("inkLayer"), st = $("stage"), d = devicePixelRatio || 1;
+  const W = st.clientWidth, H = st.clientHeight;
+  if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+  const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  const b = videoBox();
+  if (!b || curtain || !inkStrokes.length) return;
+  for (const s of inkStrokes) {
+    if (!s || !Array.isArray(s.pts) || !s.pts.length) continue;
+    const P = (p) => [b.x + (+p[0] || 0) * b.w, b.y + (+p[1] || 0) * b.h];
+    const color = /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : "#e53935";
+    g.save(); g.lineCap = g.lineJoin = "round";
+    if (s.kind === "circle") {
+      const a = P(s.pts[0]), e = P(s.pts[s.pts.length - 1]);
+      g.strokeStyle = color; g.lineWidth = Math.max(2, b.w * 0.004);
+      g.beginPath(); g.ellipse((a[0] + e[0]) / 2, (a[1] + e[1]) / 2, Math.abs(e[0] - a[0]) / 2 || 1, Math.abs(e[1] - a[1]) / 2 || 1, 0, 0, Math.PI * 2); g.stroke();
+    } else {
+      g.strokeStyle = s.kind === "hl" ? "#ffeb3b" : color;
+      g.globalAlpha = s.kind === "hl" ? 0.38 : 1;
+      g.lineWidth = s.kind === "hl" ? Math.max(8, b.w * 0.02) : Math.max(2, b.w * 0.004);
+      if (s.kind === "hl") g.lineCap = "butt";
+      g.beginPath(); s.pts.slice(0, 800).map(P).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+    }
+    g.restore();
+  }
+}
+addEventListener("resize", drawInk);
+$("video").addEventListener("resize", drawInk);
+$("video").addEventListener("loadedmetadata", drawInk);
 
 // ---------- floating window ----------
 const dock = $("dock");
