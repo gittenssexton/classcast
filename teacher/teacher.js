@@ -5,7 +5,8 @@
 // server only introduces the two sides. Student messages go only to this page.
 
 const PREFIX = "classcast-";
-const STUN = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+// STUN finds a direct route; the free PeerJS relay (TURN) is the fallback when the network blocks direct connections.
+const STUN = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" }];
 const MAX_BITRATE = 1_500_000;
 const MAX_LEN = 500;
 const VIEWER = new URL("../", location.href).href;

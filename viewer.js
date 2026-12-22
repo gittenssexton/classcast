@@ -3,7 +3,8 @@
 // and timers, and chats privately with the teacher in a floating window.
 
 const PREFIX = "classcast-";
-const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
+// STUN finds a direct route; the free PeerJS relay (TURN) is the fallback when the network blocks direct connections.
+const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" }] };
 const $ = (id) => document.getElementById(id);
 let peer = null, conn = null, myName = "", lastSend = 0, ended = false;
 let live = false, curtain = false, links = [], seenLinks = new Set();
