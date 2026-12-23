@@ -153,3 +153,14 @@ body.tb .panel.tbOn { display: flex !important; position: static !important; fle
 body.tb .pHead, body.tb .rz { display: none; }
 .tbApprove[hidden] { display: none; }
 .tbPending { overflow-wrap: anywhere; }
+
+/* toolbar: link row and always-visible timer strip */
+.tbCodeLbl { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+.tbLink { flex-shrink: 0; display: flex; gap: 5px; padding: 6px 8px 0; }
+.tbLinkIn { flex: 1; min-width: 0; padding: 4px 6px; font-size: 12px; border: 1px solid #b9c2cc; border-radius: 5px; background: #fff; }
+.tbClock { flex-shrink: 0; display: flex; align-items: center; gap: 6px; margin: 6px 8px 0; padding: 4px 8px; background: #1d2733; color: #fff; border-radius: 7px; }
+.tbClock[hidden] { display: none; }
+.tbTLbl { font-size: 11px; opacity: .8; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbTime { flex: 1; font: 700 18px ui-monospace, Menlo, monospace; color: #f2a93b; }
+.tbClock.done .tbTime { color: #ff6b5b; }
+.tbClock button { padding: 2px 8px; }

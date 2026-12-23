@@ -5,11 +5,11 @@
 // always-on-top window, so the teacher never has to come back to this tab.
 (() => {
   const KEY = "classcast_teacher_layout_v1";
-  const desk = document.getElementById("desk");
+  const desk = $("desk");
   const header = document.querySelector("header");
   const panels = [...desk.querySelectorAll(".panel")];
   const byId = Object.fromEntries(panels.map((p) => [p.dataset.p, p]));
-  const bar = document.getElementById("panelBar");
+  const bar = $("panelBar");
   const canPop = "documentPictureInPicture" in window;
   let z = 10, layout = {};
   try { layout = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { layout = {}; }
@@ -106,7 +106,7 @@
   // ----- floating toolbar: one always-on-top window (Chrome's Document Picture-in-Picture)
   // that carries every control, so the teacher can stay on the shared tab.
   let popWin = null, home = new Map(), tbSel = "chat", mirrors = [];
-  const TB_PANELS = [["chat", "💬", "Chat"], ["students", "👥", "Students"], ["links", "🔗", "Links"], ["timer", "⏱", "Timer"], ["wins", "🪟", "Windows"], ["settings", "⚙️", "Settings"]];
+  const TB_PANELS = [["chat", "💬", "Chat"], ["links", "🔗", "Links"], ["timer", "⏱", "Timer"], ["students", "👥", "Students"], ["wins", "🪟", "Windows"], ["settings", "⚙️", "Settings"]];
   async function openToolbar(sel) {
     if (sel) tbSel = sel;
     if (popWin) { showTb(tbSel); popWin.focus(); return; }
@@ -121,8 +121,12 @@
     const d = w.document, body = d.body;
     body.className = "tb";
     body.innerHTML = `
-      <div class="tbTop"><span class="tbCode"></span><span class="tbStatus status"></span><span class="tbCount"></span>
+      <div class="tbTop"><span class="tbCodeLbl">Code</span><span class="tbCode"></span><span class="tbStatus status"></span><span class="tbCount"></span>
         <button class="tbHome" title="Put the controls back on the ClassCast page">↩</button></div>
+      <div class="tbLink"><input class="tbLinkIn" readonly title="Student link"><button class="tbCopy small">Copy link</button></div>
+      <div class="tbClock" hidden><span class="tbTLbl"></span><span class="tbTime"></span>
+        <button data-proxy="tPause" class="small"></button><button data-proxy="tClear" class="small danger"></button>
+        <button class="tbTPop small" title="Open the timer in its own window">⧉</button></div>
       <div class="tbActs">
         <button data-proxy="shareBtn" class="primary"></button>
         <button data-proxy="approveBtn" class="go tbApprove"></button>
@@ -141,19 +145,26 @@
     }
     tabs.onclick = (e) => { const b = e.target.closest("button"); if (b) showTb(b.dataset.k); };
     body.querySelector(".tbHome").onclick = closeToolbar;
+    body.querySelector(".tbCopy").onclick = async () => {
+      const inp = body.querySelector(".tbLinkIn"), b = body.querySelector(".tbCopy");
+      try { await w.navigator.clipboard.writeText(inp.value); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy link"), 1500); }
+      catch { inp.focus(); inp.select(); b.textContent = "Press Ctrl+C"; setTimeout(() => (b.textContent = "Copy link"), 2500); }
+    };
+    body.querySelector(".tbTPop").onclick = openTimerWindow;
     // Buttons in the toolbar press the real buttons on the page, and copy their text and state.
-    for (const b of body.querySelectorAll("[data-proxy]")) b.onclick = () => document.getElementById(b.dataset.proxy).click();
+    for (const b of body.querySelectorAll("[data-proxy]")) b.onclick = () => $(b.dataset.proxy).click();
     popWin = w; window.ccPopDoc = d;
     // Only write when something changed, so the observers below don't trigger each other forever.
     const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
     const sync = () => {
       if (!popWin) return;
-      for (const b of body.querySelectorAll("[data-proxy]")) { const o = document.getElementById(b.dataset.proxy); setText(b, o.textContent.trim()); if (b.disabled !== o.disabled) b.disabled = o.disabled; }
-      const pend = document.getElementById("previewStripes").classList.contains("on");
+      for (const b of body.querySelectorAll("[data-proxy]")) { const o = $(b.dataset.proxy); setText(b, o.textContent.trim()); if (b.disabled !== o.disabled) b.disabled = o.disabled; }
+      const pend = $("previewStripes").classList.contains("on");
       const ap = body.querySelector(".tbApprove"); if (ap.hidden !== !pend) ap.hidden = !pend;
-      setText(body.querySelector(".tbPending"), pend ? document.getElementById("pendingTitle").textContent + " Students can't see it until you click Show to class." : "");
-      setText(body.querySelector(".tbCode"), document.getElementById("roomCode").textContent);
-      const st = document.getElementById("status"), ts = body.querySelector(".tbStatus"), cls = "tbStatus " + st.className;
+      setText(body.querySelector(".tbPending"), pend ? $("pendingTitle").textContent + " Students can't see it until you click Show to class." : "");
+      setText(body.querySelector(".tbCode"), $("roomCode").textContent);
+      const li = body.querySelector(".tbLinkIn"), lv = $("joinLink").value; if (li.value !== lv) li.value = lv;
+      const st = $("status"), ts = body.querySelector(".tbStatus"), cls = "tbStatus " + st.className;
       if (ts.className !== cls) ts.className = cls; setText(ts, st.textContent);
       const c = d.getElementById("count"); setText(body.querySelector(".tbCount"), c ? "👥 " + c.textContent : "");
       const unread = [...d.querySelectorAll("#roster .badge")].reduce((n, x) => n + (parseInt(x.textContent, 10) || 0), 0);
@@ -164,6 +175,13 @@
     const mo2 = new MutationObserver(sync); mo2.observe(d.body, { subtree: true, childList: true, characterData: true });
     mirrors = [mo, mo2];
     w.addEventListener("pagehide", () => { if (popWin === w) closeToolbar(true); });
+    // The timer strip stays visible whichever tab is open.
+    const clk = setInterval(() => {
+      if (!popWin) return clearInterval(clk);
+      const t = clockText(), strip = body.querySelector(".tbClock");
+      if (strip.hidden !== !t) strip.hidden = !t;
+      if (t) { setText(body.querySelector(".tbTime"), t.time); setText(body.querySelector(".tbTLbl"), t.label); strip.classList.toggle("done", t.done); }
+    }, 250);
     showTb(tbSel); sync(); applyAll();
   }
   function showTb(k) {
@@ -171,8 +189,49 @@
     tbSel = k;
     for (const [key] of TB_PANELS) byId[key].classList.toggle("tbOn", key === k);
     popWin.document.querySelectorAll(".tbTabs button").forEach((b) => b.classList.toggle("sel", b.dataset.k === k));
-    const t = popWin.document.getElementById("thread"); if (k === "chat" && t) t.scrollTop = t.scrollHeight;
+    const t = $("thread"); if (k === "chat" && t) t.scrollTop = t.scrollHeight;
   }
+  // ----- class timer in its own window -----
+  // Reads the page's timer (teacher.js) so every copy shows the same time.
+  function clockText() {
+    if (typeof timer === "undefined" || !timer) return null;
+    const ms = timerNow(), done = timer.mode === "countdown" && ms <= 0;
+    const label = timer.label || (timer.mode === "countdown" ? "Countdown" : "Stopwatch");
+    return { time: (timer.running || done ? "" : "⏸ ") + (done ? "Time's up!" : fmtMs(ms)), label, done };
+  }
+  let timerWin = null;
+  function openTimerWindow() {
+    if (timerWin && !timerWin.closed) { timerWin.focus(); return; }
+    const w = window.open("", "classcast_timer", "popup,width=380,height=260");
+    if (!w) { alert("Chrome blocked the timer window. Allow pop-ups for this page, then try again."); return; }
+    timerWin = w;
+    const d = w.document;
+    d.title = "ClassCast timer";
+    d.body.innerHTML = `<style>
+      html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#1d2733;color:#fff}
+      body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+      #l{font-size:max(14px,5vw);opacity:.8} #t{font:700 max(40px,20vw)/1 ui-monospace,Menlo,monospace;color:#f2a93b}
+      #t.done{color:#ff6b5b} #b{display:flex;gap:8px;margin-top:8px}
+      button{font:inherit;font-size:14px;padding:6px 14px;border-radius:6px;border:1px solid #8fa0b3;background:#fff;color:#1d2733;cursor:pointer}
+      button:disabled{opacity:.4;cursor:default} #e{font-size:14px;opacity:.7}</style>
+      <div id="l"></div><div id="t"></div><div id="e">No timer running. Start one from ClassCast.</div>
+      <div id="b"><button id="p"></button><button id="c">Clear</button></div>`;
+    d.getElementById("p").onclick = () => $("tPause").click();
+    d.getElementById("c").onclick = () => $("tClear").click();
+    const tick = setInterval(() => {
+      if (w.closed) { clearInterval(tick); if (timerWin === w) timerWin = null; return; }
+      const t = clockText();
+      d.getElementById("e").style.display = t ? "none" : "";
+      d.getElementById("l").textContent = t ? t.label : "";
+      d.getElementById("t").textContent = t ? t.time : "";
+      d.getElementById("t").className = t && t.done ? "done" : "";
+      const pb = $("tPause");
+      d.getElementById("p").textContent = pb.textContent; d.getElementById("p").disabled = pb.disabled;
+      d.getElementById("c").disabled = $("tClear").disabled;
+    }, 250);
+  }
+  const tw = $("timerWinBtn"); if (tw) tw.onclick = openTimerWindow;
+
   function closeToolbar(fromClose) {
     if (!popWin) return;
     const w = popWin; popWin = null; window.ccPopDoc = null;
@@ -185,16 +244,16 @@
     home.clear();
     if (!fromClose) try { w.close(); } catch {}
     applyAll();
-    const t = document.getElementById("thread"); if (t) t.scrollTop = t.scrollHeight;
+    const t = $("thread"); if (t) t.scrollTop = t.scrollHeight;
   }
   if (canPop) {
     for (const p of panels) { const b = p.querySelector(".pPop"); if (b) b.onclick = () => openToolbar(p.dataset.p); }
     // Starting to share opens the floating controls too, so the teacher can stay on the shared tab.
     // Added after the page's own handler, so Chrome's tab picker is asked for first.
-    document.getElementById("shareBtn").addEventListener("click", () => { if (!popWin) openToolbar(tbSel); });
-    const fb = document.getElementById("floatBtn"); if (fb) fb.onclick = () => openToolbar(tbSel);
+    $("shareBtn").addEventListener("click", () => { if (!popWin) openToolbar(tbSel); });
+    const fb = $("floatBtn"); if (fb) fb.onclick = () => openToolbar(tbSel);
   } else {
-    const fb = document.getElementById("floatBtn"); if (fb) fb.remove();
+    const fb = $("floatBtn"); if (fb) fb.remove();
   }
 
   addEventListener("resize", () => { sizeDesk(); applyAll(); });
