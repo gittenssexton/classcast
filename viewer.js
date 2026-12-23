@@ -67,7 +67,9 @@ function onData(msg) {
       links = Array.isArray(msg.links) ? msg.links : [];
       const fresh = links.filter((l) => !seenLinks.has(l.id));
       fresh.forEach((l) => seenLinks.add(l.id));
-      if (fresh.length) { bump("dotLinks", "linksPane", fresh.length); if (!isOpen("linksPane")) sys(`Your teacher shared ${fresh.length === 1 ? "a link" : fresh.length + " links"}. See 🔗 Links.`); }
+      // New links arrive as clickable messages in the chat (the window has no Links tab any more).
+      for (const l of fresh) { const href = safe(l.href); if (href) addLink(l.label, href); }
+      if (fresh.length) bump("dotChat", "chatPane", fresh.length);
       renderLinks(); break;
     }
     case "timer":
@@ -325,6 +327,12 @@ function add(who, text, cls) {
   m.textContent = `${who} · ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
   const b = document.createElement("div"); b.textContent = text;
   d.append(m, b); $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+function addLink(label, href) {
+  const d = document.createElement("div"); d.className = "msg t link";
+  const m = document.createElement("div"); m.className = "meta"; m.textContent = `Link from your teacher · ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+  const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "🔗 " + (label || href);
+  d.append(m, a); $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight;
 }
 function sys(text) { const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight; }
 

@@ -127,6 +127,36 @@ form.chat { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #e3e6ea
 .timeBody .tt { font: 700 32px/1 ui-monospace, Menlo, monospace; color: #1f4e79; }
 #bubble { position: absolute; right: 16px; bottom: 16px; z-index: 8; display: none; border-radius: 999px; padding: 12px 16px; background: #1f4e79; color: #fff; border: 0; box-shadow: 0 6px 18px rgba(0,0,0,.4); font-weight: 600; }
 #bubble.on { display: block; }
+
+/* ---- chat window in the same style as the teacher's toolbar ---- */
+#dock { background: rgba(29,39,51,.94); color: #fff; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 8px 24px rgba(0,0,0,.45); width: 320px; height: 420px; }
+#dockHead { background: transparent; padding: 8px 8px 6px 10px; border-bottom: 1px solid rgba(255,255,255,.12); }
+#dockHead .grip { color: #8fa0b3; font-size: 14px; letter-spacing: -2px; }
+#dockHead .title { font-weight: 700; }
+#dockHead .clk { color: #f2a93b; opacity: 1; }
+#dockHead button { border-radius: 8px; border-color: rgba(255,255,255,.25); }
+#dockHead button:hover { background: rgba(255,255,255,.12); }
+#tabs, #linksPane, #timePane { display: none !important; }
+#chatPane { display: flex; }
+#msgs { background: transparent; padding: 10px; }
+#msgs .msg { color: #fff; }
+#msgs .me { background: rgba(255,255,255,.14); }
+#msgs .t { background: #f2a93b; color: #1d2733; }
+#msgs .t .meta { color: rgba(29,39,51,.7); }
+#msgs .link { background: rgba(46,204,113,.18); border: 1px solid rgba(46,204,113,.6); color: #fff; }
+#msgs .link .meta { color: #a7e8c0; }
+#msgs .link a { color: #fff; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+#msgs .link a:hover { text-decoration: underline; }
+#msgs .sys { color: #9aa6b2; }
+#msgs .meta { color: #b9c2cc; }
+#dock form.chat { border-top: 1px solid rgba(255,255,255,.12); }
+#dock #text { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.25); }
+#dock #text::placeholder { color: #9aa6b2; }
+#dock form.chat button { background: #f2a93b; color: #1d2733; border: 0; border-radius: 8px; font-weight: 700; }
+#dock form.chat button:hover { background: #ffbd57; }
+#dock .note { color: #9aa6b2; }
+#dock .rz.se::after { border-color: #8fa0b3; }
+#bubble { background: rgba(29,39,51,.94); border: 1px solid rgba(255,255,255,.15); }
 </style>
 </head>
 <body>
@@ -157,7 +187,7 @@ form.chat { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #e3e6ea
   </div>
 
   <div id="dock">
-    <div id="dockHead"><span class="title">ClassCast <span class="lock" title="Your teacher placed this window">🔒</span></span><span class="clk" id="headClock"></span><button id="minBtn" title="Shrink">–</button></div>
+    <div id="dockHead"><span class="grip">⋮⋮</span><span class="title">💬 Chat <span class="lock" title="Your teacher placed this window">🔒</span></span><span class="clk" id="headClock"></span><button id="minBtn" title="Shrink">–</button></div>
     <div id="tabs">
       <button data-p="chatPane" class="sel">💬 Chat<span class="dot" id="dotChat"></span></button>
       <button data-p="linksPane">🔗 Links<span class="dot" id="dotLinks"></span></button>
@@ -182,10 +212,10 @@ form.chat { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #e3e6ea
   <div class="fw" id="wLinks"><div class="fwHead"><span>🔗 Links from your teacher <span class="lock">🔒</span></span><button class="x" title="Close">×</button></div><div class="fwBody cardsList" id="cards2"></div></div>
   <div class="fw" id="wTime"><div class="fwHead"><span>⏱ Time <span class="lock">🔒</span></span><button class="x" title="Close">×</button></div>
     <div class="fwBody timeBody"><div class="bc" id="clock2">--:--</div><div class="bd" id="date2"></div><div class="tl" id="tlbl2"></div><div class="tt" id="ttime2"></div></div></div>
-  <button id="bubble">💬 ClassCast <span class="dot" id="dotBubble"></span></button>
+  <button id="bubble">💬 Chat <span class="dot" id="dotBubble"></span></button>
 </div>
 
 <script src="peerjs.min.js"></script>
-<script src="viewer.js?v=202612221420"></script>
+<script src="viewer.js?v=202612222200"></script>
 </body>
 </html>
