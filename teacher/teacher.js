@@ -11,7 +11,10 @@ const MAX_BITRATE = 1_500_000;
 const MAX_LEN = 500;
 const VIEWER = new URL("../", location.href).href;
 
-const $ = (id) => document.getElementById(id);
+// Panels can be popped out into an always-on-top window (panels.js), so look there too.
+const docs = () => [document].concat(window.ccPopDoc ? [window.ccPopDoc] : []);
+const $ = (id) => { for (const d of docs()) { const el = d.getElementById(id); if (el) return el; } return null; };
+const qa = (sel) => docs().flatMap((d) => [...d.querySelectorAll(sel)]);
 let peer = null, roomCode = "", locked = false, ended = false;
 let stream = null, pending = false, screenOff = false;
 let settings = { maxStudents: 20, sign: { emoji: "🚧", text: "Be right back!" } };
@@ -266,10 +269,10 @@ ink.addEventListener("pointerdown", (e) => {
 ink.addEventListener("pointermove", (e) => { if (!cur) return; cur.pts.push(toPic(e)); if (cur.pts.length > 600) cur.pts.splice(1, 1); drawInk(); sendInk(false); });
 const endStroke = () => { if (!cur) return; strokes.push(cur); cur = null; if (strokes.length > 80) strokes.shift(); drawInk(); sendInk(); };
 ink.addEventListener("pointerup", endStroke); ink.addEventListener("pointercancel", endStroke);
-document.querySelector(".inkbar").addEventListener("click", (e) => {
+qa(".inkbar")[0].addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.t) { inkTool = b.dataset.t; document.querySelectorAll(".inkbar [data-t]").forEach((x) => x.classList.toggle("sel", x === b)); ink.className = inkTool === "off" ? "off" : "on"; }
-  if (b.dataset.c) { inkColor = b.dataset.c; document.querySelectorAll(".inkbar .sw").forEach((x) => x.classList.toggle("sel", x === b)); }
+  if (b.dataset.t) { inkTool = b.dataset.t; qa(".inkbar [data-t]").forEach((x) => x.classList.toggle("sel", x === b)); ink.className = inkTool === "off" ? "off" : "on"; }
+  if (b.dataset.c) { inkColor = b.dataset.c; qa(".inkbar .sw").forEach((x) => x.classList.toggle("sel", x === b)); }
   if (b.id === "inkClear") { strokes.length = 0; cur = null; drawInk(); sendInk(); }
 });
 new ResizeObserver(sizeInk).observe($("preview"));
@@ -299,11 +302,11 @@ function renderWins() {
     chip.style.top = w.y * (map.clientHeight - chip.offsetHeight) + "px";
     chip.classList.toggle("on", w.forced); chip.classList.toggle("locked", w.forced && w.locked);
   }
-  document.querySelectorAll(".wintable input").forEach((i) => (i.checked = !!wins[i.dataset.w][i.dataset.f]));
+  qa(".wintable input").forEach((i) => (i.checked = !!wins[i.dataset.w][i.dataset.f]));
 }
 let winTimer = 0;
 function sendWins(now) { clearTimeout(winTimer); winTimer = setTimeout(() => broadcast({ type: "windows", wins }), now ? 0 : 120); }
-document.querySelectorAll(".wintable input").forEach((i) => (i.onchange = () => {
+qa(".wintable input").forEach((i) => (i.onchange = () => {
   wins[i.dataset.w][i.dataset.f] = i.checked;
   if (i.dataset.f === "locked" && i.checked) wins[i.dataset.w].forced = true;
   renderWins(); sendWins(true);

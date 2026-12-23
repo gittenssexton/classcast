@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClassCast - Teacher</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="teacher.css?v=202612221420">
+<link rel="stylesheet" href="teacher.css?v=202612222030">
 </head>
 <body>
 <header>
@@ -19,11 +19,18 @@
     <div class="linkrow"><input id="joinLink" readonly><button id="copyLink">Copy</button></div>
   </div>
   <div id="status" class="status off">Connecting…</div>
+  <nav id="panelBar" title="Show or hide panels">
+    <button data-p="share">📺 Sharing</button><button data-p="chat">💬 Chat</button><button data-p="students">👥 Students</button><button data-p="links">🔗 Links</button><button data-p="timer">⏱ Timer</button><button data-p="wins">🪟 Windows</button><button data-p="settings">⚙️ Settings</button>
+    <button id="floatBtn" class="float" title="Put all the controls in one small window that stays on top of the tab you share">🪄 Float controls</button>
+    <button id="tidy" class="tidy" title="Put every panel back in its starting place">↺ Tidy up</button>
+  </nav>
 </header>
 
-<main>
-  <section class="left">
-    <div class="howto" id="howto">Click <b>Share a tab</b>, pick the tab you want students to see, and click <b>Share</b>. Students won't see it until you click <b>Show to class</b>. Keep this page open while you teach.</div>
+<div id="desk">
+  <div class="panel" id="p_share" data-p="share">
+    <div class="pHead"><span class="pTitle">📺 Sharing</span><button class="pMin" title="Hide panel (bring it back from the bar at the top)">–</button></div>
+    <div class="pBody">
+<div class="howto" id="howto">Click <b>Share a tab</b>, pick the tab you want students to see, and click <b>Share</b>. Students won't see it until you click <b>Show to class</b>. Keep this page open while you teach. When you share, all the controls move into a small floating window that stays on top of your tab, so you won't need to come back here.</div>
     <div class="controls">
       <button id="shareBtn" class="primary">📺 Share a tab</button>
       <button id="screenBtn" disabled>🚧 Screen off (show sign)</button>
@@ -31,32 +38,6 @@
       <label class="toggle"><input type="checkbox" id="lockRoom"> Lock room</label>
       <button id="newCode">New class code</button>
       <button id="endClass" class="danger">End class</button>
-    </div>
-    <div class="timers">
-      <span class="tlabel">⏱ Class timer</span>
-      <input id="tLabel" maxlength="30" placeholder="Label (e.g. Quiet work)">
-      <input id="cdMin" type="number" min="0.5" max="180" step="0.5" value="5"> min
-      <button id="cdStart" class="small">Start countdown</button>
-      <button id="swStart" class="small">Start stopwatch</button>
-      <button id="tPause" class="small" disabled>Pause</button>
-      <button id="tClear" class="small danger" disabled>Clear</button>
-      <span id="tShow" class="tshow"></span>
-    </div>
-    <div class="winbox">
-      <div class="wintitle">🪟 Windows on students' screens <span class="hint">drag a box to place it</span></div>
-      <div class="winrow">
-        <div id="winMap" class="winmap">
-          <div class="chip" data-w="chat">💬 Chat</div>
-          <div class="chip" data-w="links">🔗 Links</div>
-          <div class="chip" data-w="time">⏱ Time</div>
-        </div>
-        <table class="wintable">
-          <tr><th></th><th>Show</th><th>Lock</th></tr>
-          <tr><td>💬 Chat</td><td><input type="checkbox" data-w="chat" data-f="forced"></td><td><input type="checkbox" data-w="chat" data-f="locked"></td></tr>
-          <tr><td>🔗 Links</td><td><input type="checkbox" data-w="links" data-f="forced"></td><td><input type="checkbox" data-w="links" data-f="locked"></td></tr>
-          <tr><td>⏱ Time</td><td><input type="checkbox" data-w="time" data-f="forced"></td><td><input type="checkbox" data-w="time" data-f="locked"></td></tr>
-        </table>
-      </div>
     </div>
     <div class="inkbar">
       <button data-t="off" class="sel" title="No drawing">✋</button>
@@ -79,12 +60,12 @@
       </div></div>
       <div id="previewEmpty" class="pempty">Nothing being shared</div>
     </div>
-    <div class="roster-head">Students connected: <span id="count">0</span></div>
-    <ul id="roster"></ul>
-  </section>
-
-  <section class="right">
-    <div class="chat-head">
+        </div>
+  </div>
+  <div class="panel" id="p_chat" data-p="chat">
+    <div class="pHead"><span class="pTitle">💬 Chat</span><button class="pPop" title="Float: put the controls in a small window that stays on top of the tab you share">⧉</button><button class="pMin" title="Hide panel (bring it back from the bar at the top)">–</button></div>
+    <div class="pBody">
+<div class="chat-head">
       <span id="threadTitle">All messages</span>
       <button id="showAll" class="small">Show all</button>
     </div>
@@ -99,7 +80,19 @@
       <button id="exportLog" class="small">Export log (CSV)</button>
       <button id="clearLog" class="small danger">Clear log</button>
     </div>
-    <div class="links">
+        </div>
+  </div>
+  <div class="panel" id="p_students" data-p="students">
+    <div class="pHead"><span class="pTitle">👥 Students</span><button class="pPop" title="Float: put the controls in a small window that stays on top of the tab you share">⧉</button><button class="pMin" title="Hide panel (bring it back from the bar at the top)">–</button></div>
+    <div class="pBody">
+<div class="roster-head">Students connected: <span id="count">0</span></div>
+    <ul id="roster"></ul>
+      </div>
+  </div>
+  <div class="panel" id="p_links" data-p="links">
+    <div class="pHead"><span class="pTitle">🔗 Links</span><button class="pPop" title="Float: put the controls in a small window that stays on top of the tab you share">⧉</button><button class="pMin" title="Hide panel (bring it back from the bar at the top)">–</button></div>
+    <div class="pBody">
+<div class="links">
       <div class="chat-head"><span>Links students can click</span></div>
       <ul id="linkList"></ul>
       <form id="dropForm">
@@ -108,12 +101,49 @@
         <button class="small primary">Drop link</button>
       </form>
     </div>
-  </section>
-</main>
-
-<details class="settings" open>
-  <summary>Sign and settings</summary>
-  <div class="setrow">
+      </div>
+  </div>
+  <div class="panel" id="p_timer" data-p="timer">
+    <div class="pHead"><span class="pTitle">⏱ Class timer</span><button class="pPop" title="Float: put the controls in a small window that stays on top of the tab you share">⧉</button><button class="pMin" title="Hide panel (bring it back from the bar at the top)">–</button></div>
+    <div class="pBody">
+<div class="timers">
+      <span class="tlabel">⏱ Class timer</span>
+      <input id="tLabel" maxlength="30" placeholder="Label (e.g. Quiet work)">
+      <input id="cdMin" type="number" min="0.5" max="180" step="0.5" value="5"> min
+      <button id="cdStart" class="small">Start countdown</button>
+      <button id="swStart" class="small">Start stopwatch</button>
+      <button id="tPause" class="small" disabled>Pause</button>
+      <button id="tClear" class="small danger" disabled>Clear</button>
+      <span id="tShow" class="tshow"></span>
+    </div>
+        </div>
+  </div>
+  <div class="panel" id="p_wins" data-p="wins">
+    <div class="pHead"><span class="pTitle">🪟 Student windows</span><button class="pPop" title="Float: put the controls in a small window that stays on top of the tab you share">⧉</button><button class="pMin" title="Hide panel (bring it back from the bar at the top)">–</button></div>
+    <div class="pBody">
+<div class="winbox">
+      <div class="wintitle">🪟 Windows on students' screens <span class="hint">drag a box to place it</span></div>
+      <div class="winrow">
+        <div id="winMap" class="winmap">
+          <div class="chip" data-w="chat">💬 Chat</div>
+          <div class="chip" data-w="links">🔗 Links</div>
+          <div class="chip" data-w="time">⏱ Time</div>
+        </div>
+        <table class="wintable">
+          <tr><th></th><th>Show</th><th>Lock</th></tr>
+          <tr><td>💬 Chat</td><td><input type="checkbox" data-w="chat" data-f="forced"></td><td><input type="checkbox" data-w="chat" data-f="locked"></td></tr>
+          <tr><td>🔗 Links</td><td><input type="checkbox" data-w="links" data-f="forced"></td><td><input type="checkbox" data-w="links" data-f="locked"></td></tr>
+          <tr><td>⏱ Time</td><td><input type="checkbox" data-w="time" data-f="forced"></td><td><input type="checkbox" data-w="time" data-f="locked"></td></tr>
+        </table>
+      </div>
+    </div>
+        </div>
+  </div>
+  <div class="panel" id="p_settings" data-p="settings">
+    <div class="pHead"><span class="pTitle">⚙️ Sign and settings</span><button class="pPop" title="Float: put the controls in a small window that stays on top of the tab you share">⧉</button><button class="pMin" title="Hide panel (bring it back from the bar at the top)">–</button></div>
+    <div class="pBody">
+  <div class="settings">
+<div class="setrow">
     <label>Sign students see when your screen is off or a tab is waiting:</label>
     <select id="signEmoji">
       <option>🚧</option><option>🛠️</option><option>⏸️</option><option>☕</option><option>📖</option><option>✋</option><option>👀</option><option>🧠</option><option>⏳</option>
@@ -126,9 +156,13 @@
     <span class="hint">(anyone past this number is told the class is full)</span>
   </div>
   <p class="hint">Students see only the tab you pick: never your address bar, other tabs or bookmarks. To show a different tab, click <b>Share a tab</b> again. The message log is saved in this browser on this computer only.</p>
-</details>
+  </div>
+    </div>
+  </div>
+</div>
 
 <script src="../peerjs.min.js"></script>
-<script src="teacher.js?v=202612221420"></script>
+<script src="teacher.js?v=202612222030"></script>
+<script src="panels.js?v=202612222030"></script>
 </body>
 </html>
