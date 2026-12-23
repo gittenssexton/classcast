@@ -164,3 +164,35 @@ body.tb .pHead, body.tb .rz { display: none; }
 .tbTime { flex: 1; font: 700 18px ui-monospace, Menlo, monospace; color: #f2a93b; }
 .tbClock.done .tbTime { color: #ff6b5b; }
 .tbClock button { padding: 2px 8px; }
+
+/* ---------- Zones ---------- */
+.zBody { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.zRow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.zRow label { display: flex; gap: 6px; align-items: center; flex: 1; }
+.zRow label.zcol { flex-direction: column; align-items: stretch; }
+.zRow input, .zRow select, .zRow textarea { flex: 1; padding: 5px 7px; border: 1px solid #b9c2cc; border-radius: 6px; font: inherit; min-width: 0; }
+#zSel { flex: 1; font-weight: 600; }
+.zActs .go { font-weight: 700; }
+.zState { color: #59636e; } .zState.on { color: #2e7d4f; font-weight: 700; }
+.zHlBar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; border-top: 1px solid #e3e6ea; padding-top: 6px; }
+.hlsw { width: 24px; height: 24px; padding: 0; border-radius: 6px; border: 1px solid #b9c2cc; }
+#zHls { list-style: none; margin: 0; padding: 0; max-height: 90px; overflow: auto; }
+#zHls li { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+#zHls li i { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+#zHls li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zPvHead { border-top: 1px solid #e3e6ea; padding-top: 6px; }
+#zPv { flex: 1; min-height: 220px; overflow: auto; border: 1px solid #e3e6ea; border-radius: 6px; background: #fbfaf7; }
+#zPv .zMsg { padding: 20px; color: #59636e; text-align: center; }
+#zPv .zArticle { max-width: 760px; margin: 0 auto; padding: 10px 18px 40px; font: 15px/1.55 Georgia, serif; color: #202122; }
+#zPv .zArticle h1 { font-size: 24px; border-bottom: 1px solid #c8ccd1; }
+#zPv .zArticle h2 { font-size: 19px; border-bottom: 1px solid #eaecf0; }
+#zPv .zArticle img { max-width: 100%; height: auto; }
+#zPv .zArticle figure, #zPv .zArticle .infobox { float: right; clear: right; max-width: 240px; margin: 0 0 10px 12px; font: 12px/1.4 system-ui, sans-serif; }
+#zPv .zArticle table { display: block; overflow-x: auto; max-width: 100%; border-collapse: collapse; font: 12px system-ui, sans-serif; }
+#zPv .zArticle a { color: #3366cc; text-decoration: none; cursor: pointer; }
+#zPv .zArticle a.zOff { color: #8a8f95; }
+::highlight(cc-yellow) { background-color: #fff176; }
+::highlight(cc-green) { background-color: #b9f6ca; }
+::highlight(cc-pink) { background-color: #f8bbd0; }
+::highlight(cc-blue) { background-color: #bbdefb; }
+#roster .where { font-size: 11px; color: #1f4e79; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

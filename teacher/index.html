@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClassCast - Teacher</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="teacher.css?v=202612222100">
+<link rel="stylesheet" href="teacher.css?v=202612230900">
 </head>
 <body>
 <header>
@@ -20,7 +20,7 @@
   </div>
   <div id="status" class="status off">Connecting…</div>
   <nav id="panelBar" title="Show or hide panels">
-    <button data-p="share">📺 Sharing</button><button data-p="chat">💬 Chat</button><button data-p="students">👥 Students</button><button data-p="links">🔗 Links</button><button data-p="timer">⏱ Timer</button><button data-p="wins">🪟 Windows</button><button data-p="settings">⚙️ Settings</button>
+    <button data-p="share">📺 Sharing</button><button data-p="chat">💬 Chat</button><button data-p="students">👥 Students</button><button data-p="links">🔗 Links</button><button data-p="timer">⏱ Timer</button><button data-p="wins">🪟 Windows</button><button data-p="zones">🧭 Zones</button><button data-p="settings">⚙️ Settings</button>
     <button id="floatBtn" class="float" title="Put all the controls in one small window that stays on top of the tab you share">🪄 Float controls</button>
     <button id="tidy" class="tidy" title="Put every panel back in its starting place">↺ Tidy up</button>
   </nav>
@@ -140,6 +140,41 @@
     </div>
         </div>
   </div>
+  <div class="panel" id="p_zones" data-p="zones">
+    <div class="pHead"><span class="pTitle">🧭 Zones</span><button class="pPop" title="Float: put the controls in a small window that stays on top of the tab you share">⧉</button><button class="pMin" title="Hide panel (bring it back from the bar at the top)">–</button></div>
+    <div class="pBody zBody">
+      <div class="zRow"><select id="zSel"></select><button id="zNewWiki" class="small" title="New Wikipedia zone">＋📖</button><button id="zNewLink" class="small" title="New launch zone for a site like Schoology">＋🧭</button></div>
+      <div class="zRow"><label>Name <input id="zName" maxlength="60"></label></div>
+      <div id="zWiki">
+        <div class="zRow"><label>Start at article <input id="zStart" placeholder="Silk Road"></label><button id="zGoStart" class="small">Preview</button></div>
+        <div class="zRow"><label>Students can visit
+          <select id="zScope"><option value="any">any Wikipedia article</option><option value="one">only the starting article</option><option value="list">only the articles I list</option></select></label></div>
+        <div class="zRow" id="zListRow"><label class="zcol">Allowed articles (one per line)<textarea id="zList" rows="3"></textarea></label><button id="zAddList" class="small" title="Add the article in the preview to the list">＋ this article</button></div>
+      </div>
+      <div id="zLink" hidden>
+        <div class="zRow"><label>Web address <input id="zUrl" placeholder="https://…"></label></div>
+        <div class="zRow"><label>Message for students <input id="zNote" maxlength="200"></label></div>
+        <p class="hint">Students get a big button that opens this site in a new tab. ClassCast can't keep them inside other sites; sites like Schoology need each student's own login.</p>
+      </div>
+      <div class="zRow zActs">
+        <button id="zLaunch" class="go">▶ Send class here</button>
+        <button id="zBring" class="small" disabled title="Move every student to the article in your preview">📍 Bring everyone to this article</button>
+        <button id="zEnd" class="danger small" disabled>⏹ Bring class back</button>
+        <span id="zState" class="zState"></span>
+      </div>
+      <div class="zRow zFile">
+        <button id="zSave" class="small">💾 Save as…</button><button id="zShare" class="small">🔗 Copy share link</button>
+        <button id="zExport" class="small">⬇ Export</button><button id="zImport" class="small">⬆ Import</button><button id="zDel" class="small danger">🗑 Delete</button>
+        <input type="file" id="zFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="zHlBar"><span>🖍 Highlight selected words:</span>
+        <button data-hl="yellow" class="hlsw" style="background:#fff176"></button><button data-hl="green" class="hlsw" style="background:#b9f6ca"></button><button data-hl="pink" class="hlsw" style="background:#f8bbd0"></button><button data-hl="blue" class="hlsw" style="background:#bbdefb"></button>
+        <span id="zHlCount" class="hint"></span></div>
+      <ul id="zHls"></ul>
+      <div class="zPvHead">Preview: <b id="zPvTitle"></b> <span class="hint">click links to look around; students only see what's inside the zone</span></div>
+      <div id="zPv"></div>
+    </div>
+  </div>
   <div class="panel" id="p_settings" data-p="settings">
     <div class="pHead"><span class="pTitle">⚙️ Sign and settings</span><button class="pPop" title="Float: put the controls in a small window that stays on top of the tab you share">⧉</button><button class="pMin" title="Hide panel (bring it back from the bar at the top)">–</button></div>
     <div class="pBody">
@@ -163,7 +198,9 @@
 </div>
 
 <script src="../peerjs.min.js"></script>
-<script src="teacher.js?v=202612222100"></script>
-<script src="panels.js?v=202612222100"></script>
+<script src="teacher.js?v=202612230900"></script>
+<script src="../zone-core.js?v=202612230900"></script>
+<script src="zones.js?v=202612230900"></script>
+<script src="panels.js?v=202612230900"></script>
 </body>
 </html>

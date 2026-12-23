@@ -31,6 +31,7 @@
       students: col(L + g * 3 + cw, g, sw, Math.round(H * 0.68)),
       links: col(L + g * 2, g * 2 + Math.round(H * 0.68), R, H - Math.round(H * 0.68) - g * 3),
       settings: col(Math.round(W / 2 - 260), Math.round(H / 2 - 150), 520, 300, false),
+      zones: col(Math.round(W / 2 - 330), g, 660, H - g * 2, false),
     };
   }
 
@@ -106,7 +107,7 @@
   // ----- floating toolbar: one always-on-top window (Chrome's Document Picture-in-Picture)
   // that carries every control, so the teacher can stay on the shared tab.
   let popWin = null, home = new Map(), tbSel = "chat", mirrors = [];
-  const TB_PANELS = [["chat", "💬", "Chat"], ["links", "🔗", "Links"], ["timer", "⏱", "Timer"], ["students", "👥", "Students"], ["wins", "🪟", "Windows"], ["settings", "⚙️", "Settings"]];
+  const TB_PANELS = [["chat", "💬", "Chat"], ["links", "🔗", "Links"], ["timer", "⏱", "Timer"], ["students", "👥", "Students"], ["wins", "🪟", "Windows"], ["zones", "🧭", "Zones"], ["settings", "⚙️", "Settings"]];
   async function openToolbar(sel) {
     if (sel) tbSel = sel;
     if (popWin) { showTb(tbSel); popWin.focus(); return; }

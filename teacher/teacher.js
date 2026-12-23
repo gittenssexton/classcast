@@ -104,6 +104,7 @@ async function handleData(conn, msg) {
     students.set(conn.peer, s);
     conn.send({ type: "welcome" });
     conn.send(stateMsg()); conn.send(linksMsg()); conn.send(timerMsg()); conn.send({ type: "windows", wins }); conn.send(inkMsg());
+    if (window.ccZones) window.ccZones.onJoin(s);
     addLog("system", s, `${name} joined`);
     if (stream) callStudent(s);
     renderRoster(); renderThread();
@@ -116,6 +117,8 @@ async function handleData(conn, msg) {
     addLog("student", s, text);
     if (selected !== s.id) s.unread++;
     renderRoster(); renderThread(); ding();
+  } else if (msg.type === "where") {            // which zone article the student is on
+    s.where = String(msg.title || "").slice(0, 80); renderRoster();
   }
 }
 function closeStudent(s, logIt) {
@@ -381,7 +384,8 @@ function renderRoster() {
     const badge = document.createElement("span"); badge.className = "badge"; badge.textContent = s.unread || "";
     const k = document.createElement("button"); k.className = "small danger"; k.textContent = "Remove";
     k.onclick = (e) => { e.stopPropagation(); kick(s); };
-    li.append(name, vid, badge, k);
+    const wh = document.createElement("span"); wh.className = "where"; wh.textContent = s.where ? "📍 " + s.where : "";
+    li.append(name, vid, wh, badge, k);
     li.onclick = () => { selected = s.id; s.unread = 0; renderRoster(); renderThread(); $("replyText").focus(); };
     ul.append(li);
   }

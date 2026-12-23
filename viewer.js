@@ -80,6 +80,7 @@ function onData(msg) {
     case "snapshot": showSnapshot(msg); break;
     case "snapshotEnd": hideSnapshot(); break;
     case "chat": add(msg.all ? "Teacher (to everyone)" : "Teacher (to you)", msg.text, "t"); bump("dotChat", "chatPane", 1); break;
+    default: if (window.ccZone) window.ccZone.onMsg(msg);   // zones (zone-view.js)
   }
 }
 
@@ -298,6 +299,7 @@ function hideSnapshot() {
 }
 
 function endSession(text) {
+  if (window.ccZone) window.ccZone.end(true);
   hideSnapshot();
   if (ended) return; ended = true;
   sys(text);
